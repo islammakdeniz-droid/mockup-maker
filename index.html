@@ -1,0 +1,468 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2575.6">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">import React, { useState, useRef, useEffect } from 'react';</p>
+<p class="p1">import { Upload, Wand2, Type, Image, Trash2, ZoomIn, AlignCenter, Grid } from 'lucide-react';</p>
+<p class="p2"><br></p>
+<p class="p1">export default function TShirtMockupEditor() {</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [uploadedImage, setUploadedImage] = useState(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [tshirtColor, setTshirtColor] = useState('#ffffff');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [printArea, setPrintArea] = useState({</p>
+<p class="p1"><span class="Apple-converted-space">    </span>width: 10,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>height: 12,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>rotation: 0,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>scale: 200,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>positionLeft: 50,</p>
+<p class="p1"><span class="Apple-converted-space">    </span>positionTop: 45</p>
+<p class="p1"><span class="Apple-converted-space">  </span>});</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [isDragging, setIsDragging] = useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [isResizing, setIsResizing] = useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [isRotating, setIsRotating] = useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [dragStart, setDragStart] = useState({ x: 0, y: 0 });</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [resizeCorner, setResizeCorner] = useState(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [createPattern, setCreatePattern] = useState(false);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [viewMode, setViewMode] = useState('edit'); // 'edit' or 'preview'</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [activeSide, setActiveSide] = useState('front');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const [tshirtSize, setTshirtSize] = useState('M');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const canvasRef = useRef(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>const printAreaRef = useRef(null);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const sizePresets = {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'S': { width: 8, height: 10 },</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'M': { width: 10, height: 12 },</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'L': { width: 12, height: 14 },</p>
+<p class="p1"><span class="Apple-converted-space">    </span>'XL': { width: 14, height: 16 }</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const handleFileUpload = (e) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const file = e.target.files[0];</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (file) {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const reader = new FileReader();</p>
+<p class="p1"><span class="Apple-converted-space">      </span>reader.onload = (event) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>setUploadedImage({</p>
+<p class="p1"><span class="Apple-converted-space">          </span>src: event.target.result,</p>
+<p class="p1"><span class="Apple-converted-space">          </span>name: file.name</p>
+<p class="p1"><span class="Apple-converted-space">        </span>});</p>
+<p class="p1"><span class="Apple-converted-space">      </span>};</p>
+<p class="p1"><span class="Apple-converted-space">      </span>reader.readAsDataURL(file);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const handleMouseDown = (e, action, corner = null) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>e.stopPropagation();</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (action === 'drag') {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setIsDragging(true);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setDragStart({ x: e.clientX, y: e.clientY });</p>
+<p class="p1"><span class="Apple-converted-space">    </span>} else if (action === 'resize') {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setIsResizing(true);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setResizeCorner(corner);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setDragStart({ x: e.clientX, y: e.clientY });</p>
+<p class="p1"><span class="Apple-converted-space">    </span>} else if (action === 'rotate') {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setIsRotating(true);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setDragStart({ x: e.clientX, y: e.clientY });</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const handleMouseMove = (e) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (isDragging) {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const deltaX = (e.clientX - dragStart.x) / 4;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const deltaY = (e.clientY - dragStart.y) / 4;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setPrintArea(prev =&gt; ({</p>
+<p class="p1"><span class="Apple-converted-space">        </span>...prev,</p>
+<p class="p1"><span class="Apple-converted-space">        </span>positionLeft: Math.max(0, Math.min(100, prev.positionLeft + deltaX)),</p>
+<p class="p1"><span class="Apple-converted-space">        </span>positionTop: Math.max(0, Math.min(100, prev.positionTop + deltaY))</p>
+<p class="p1"><span class="Apple-converted-space">      </span>}));</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setDragStart({ x: e.clientX, y: e.clientY });</p>
+<p class="p1"><span class="Apple-converted-space">    </span>} else if (isResizing) {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const deltaX = e.clientX - dragStart.x;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const deltaY = e.clientY - dragStart.y;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const delta = Math.sqrt(deltaX * deltaX + deltaY * deltaY) * (deltaX &gt; 0 ? 1 : -1);</p>
+<p class="p2"><span class="Apple-converted-space">      </span></p>
+<p class="p1"><span class="Apple-converted-space">      </span>setPrintArea(prev =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const oldScale = prev.scale;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const newScale = Math.max(50, Math.min(400, prev.scale + delta / 2));</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const scaleFactor = newScale / oldScale;</p>
+<p class="p2"><span class="Apple-converted-space">        </span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>return {</p>
+<p class="p1"><span class="Apple-converted-space">          </span>...prev,</p>
+<p class="p1"><span class="Apple-converted-space">          </span>scale: newScale,</p>
+<p class="p1"><span class="Apple-converted-space">          </span>width: parseFloat((prev.width * scaleFactor).toFixed(2)),</p>
+<p class="p1"><span class="Apple-converted-space">          </span>height: parseFloat((prev.height * scaleFactor).toFixed(2))</p>
+<p class="p1"><span class="Apple-converted-space">        </span>};</p>
+<p class="p1"><span class="Apple-converted-space">      </span>});</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setDragStart({ x: e.clientX, y: e.clientY });</p>
+<p class="p1"><span class="Apple-converted-space">    </span>} else if (isRotating) {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>const delta = (e.clientX - dragStart.x) / 2;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setPrintArea(prev =&gt; ({</p>
+<p class="p1"><span class="Apple-converted-space">        </span>...prev,</p>
+<p class="p1"><span class="Apple-converted-space">        </span>rotation: (prev.rotation + delta) % 360</p>
+<p class="p1"><span class="Apple-converted-space">      </span>}));</p>
+<p class="p1"><span class="Apple-converted-space">      </span>setDragStart({ x: e.clientX, y: e.clientY });</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const handleMouseUp = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setIsDragging(false);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setIsResizing(false);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setIsRotating(false);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>setResizeCorner(null);</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>useEffect(() =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>if (isDragging || isResizing || isRotating) {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>window.addEventListener('mousemove', handleMouseMove);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>window.addEventListener('mouseup', handleMouseUp);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>return () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">        </span>window.removeEventListener('mousemove', handleMouseMove);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>window.removeEventListener('mouseup', handleMouseUp);</p>
+<p class="p1"><span class="Apple-converted-space">      </span>};</p>
+<p class="p1"><span class="Apple-converted-space">    </span>}</p>
+<p class="p1"><span class="Apple-converted-space">  </span>}, [isDragging, isResizing, isRotating, dragStart]);</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const handleSaveProduct = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>const productData = {</p>
+<p class="p1"><span class="Apple-converted-space">      </span>image: uploadedImage?.src || null,</p>
+<p class="p1"><span class="Apple-converted-space">      </span>imageName: uploadedImage?.name || null,</p>
+<p class="p1"><span class="Apple-converted-space">      </span>tshirtColor,</p>
+<p class="p1"><span class="Apple-converted-space">      </span>printArea,</p>
+<p class="p1"><span class="Apple-converted-space">      </span>createPattern,</p>
+<p class="p1"><span class="Apple-converted-space">      </span>side: activeSide,</p>
+<p class="p1"><span class="Apple-converted-space">      </span>timestamp: new Date().toISOString()</p>
+<p class="p1"><span class="Apple-converted-space">    </span>};</p>
+<p class="p1"><span class="Apple-converted-space">    </span>console.log('Product Data:', productData);</p>
+<p class="p1"><span class="Apple-converted-space">    </span>alert('Product saved! Check console for details.');</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>const calculateDPI = () =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">    </span>return uploadedImage ? '149 DPI' : 'N/A';</p>
+<p class="p1"><span class="Apple-converted-space">  </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">  </span>return (</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;div className="flex flex-col h-screen bg-gray-50" onMouseMove={handleMouseMove} onMouseUp={handleMouseUp}&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>{/* Top Bar */}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div className="bg-white border-b px-4 py-3 flex items-center justify-between"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="flex items-center gap-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button className="px-4 py-2 text-sm font-medium text-blue-600 border-b-2 border-blue-600"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>Position</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="flex items-center gap-3 text-gray-400"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;ZoomIn size={18} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;AlignCenter size={18} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;Grid size={18} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="flex items-center gap-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>Apply to all areas</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>Save as template</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>onClick={() =&gt; setViewMode('edit')}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>className={`px-4 py-2 text-sm rounded ${viewMode === 'edit' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'}`}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>Edit</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>onClick={() =&gt; setViewMode('preview')}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>className={`px-4 py-2 text-sm rounded ${viewMode === 'preview' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'}`}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>Preview</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">      </span>{/* Main Content */}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div className="flex flex-1 overflow-hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{/* Left Toolbar */}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{viewMode === 'edit' &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="w-16 bg-white border-r flex flex-col items-center py-4 gap-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;label className="cursor-pointer p-3 hover:bg-gray-100 rounded-lg relative"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;Upload size={24} className="text-gray-700" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button className="p-3 hover:bg-gray-100 rounded-lg text-gray-400"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;Wand2 size={24} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button className="p-3 hover:bg-gray-100 rounded-lg text-gray-700"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;Type size={24} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button className="p-3 hover:bg-gray-100 rounded-lg text-gray-700"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;Image size={24} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>)}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>{/* Canvas Area */}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="flex-1 flex items-center justify-center p-8 overflow-auto"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>ref={canvasRef}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>className="relative bg-white rounded-lg shadow-lg"</p>
+<p class="p1"><span class="Apple-converted-space">            </span>style={{<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">              </span>width: viewMode === 'preview' ? '90%' : '600px',<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">              </span>height: viewMode === 'preview' ? '90%' : '700px',</p>
+<p class="p1"><span class="Apple-converted-space">              </span>maxWidth: '800px'</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{/* T-Shirt Mockup */}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;svg<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">              </span>viewBox="0 0 400 500"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">              </span>className="w-full h-full"</p>
+<p class="p1"><span class="Apple-converted-space">              </span>style={{ filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.1))' }}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{/* T-Shirt Body */}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;path</p>
+<p class="p1"><span class="Apple-converted-space">                </span>d="M 100 80 L 80 100 L 80 180 L 100 200 L 100 450 Q 100 480 130 480 L 270 480 Q 300 480 300 450 L 300 200 L 320 180 L 320 100 L 300 80 L 280 60 Q 260 40 240 40 L 240 50 Q 240 70 200 70 Q 160 70 160 50 L 160 40 Q 140 40 120 60 Z"</p>
+<p class="p1"><span class="Apple-converted-space">                </span>fill={tshirtColor}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>stroke="#e5e7eb"</p>
+<p class="p1"><span class="Apple-converted-space">                </span>strokeWidth="2"</p>
+<p class="p1"><span class="Apple-converted-space">              </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>{/* Sleeves */}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;path d="M 80 100 L 50 130 L 60 180 L 80 180 Z" fill={tshirtColor} stroke="#e5e7eb" strokeWidth="2" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;path d="M 320 100 L 350 130 L 340 180 L 320 180 Z" fill={tshirtColor} stroke="#e5e7eb" strokeWidth="2" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/svg&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>{/* Print Area */}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{uploadedImage &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div</p>
+<p class="p1"><span class="Apple-converted-space">                </span>ref={printAreaRef}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>className="absolute border-2 border-green-500 cursor-move"</p>
+<p class="p1"><span class="Apple-converted-space">                </span>style={{</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>left: `${printArea.positionLeft}%`,</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>top: `${printArea.positionTop}%`,</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>width: `${printArea.width * 20}px`,</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>height: `${printArea.height * 20}px`,</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>transform: `translate(-50%, -50%) rotate(${printArea.rotation}deg) scale(${printArea.scale / 100})`,</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>backgroundImage: createPattern ? `url(${uploadedImage.src})` : 'none',</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>backgroundSize: createPattern ? '50px 50px' : 'cover',</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>backgroundRepeat: createPattern ? 'repeat' : 'no-repeat'</p>
+<p class="p1"><span class="Apple-converted-space">                </span>}}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>onMouseDown={(e) =&gt; handleMouseDown(e, 'drag')}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>{!createPattern &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;img<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>src={uploadedImage.src}<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>alt="Design"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>className="w-full h-full object-contain pointer-events-none"</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>draggable="false"</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>)}</p>
+<p class="p2"><span class="Apple-converted-space">                </span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>{viewMode === 'edit' &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{/* Corner Handles */}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                      </span>className="absolute w-3 h-3 bg-white border-2 border-green-500 rounded-full cursor-nwse-resize"</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>style={{ top: -6, left: -6 }}</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>onMouseDown={(e) =&gt; handleMouseDown(e, 'resize', 'nw')}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                      </span>className="absolute w-3 h-3 bg-white border-2 border-green-500 rounded-full cursor-nesw-resize"</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>style={{ top: -6, right: -6 }}</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>onMouseDown={(e) =&gt; handleMouseDown(e, 'resize', 'ne')}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                      </span>className="absolute w-3 h-3 bg-white border-2 border-green-500 rounded-full cursor-nwse-resize"</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>style={{ bottom: -6, right: -6 }}</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>onMouseDown={(e) =&gt; handleMouseDown(e, 'resize', 'se')}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                      </span>className="absolute w-3 h-3 bg-white border-2 border-green-500 rounded-full cursor-nesw-resize"</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>style={{ bottom: -6, left: -6 }}</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>onMouseDown={(e) =&gt; handleMouseDown(e, 'resize', 'sw')}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>/&gt;</p>
+<p class="p2"><span class="Apple-converted-space">                    </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>{/* Rotation Handle */}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                      </span>className="absolute w-4 h-4 bg-blue-500 rounded-full cursor-grab"</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>style={{ top: -20, left: '50%', transform: 'translateX(-50%)' }}</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>onMouseDown={(e) =&gt; handleMouseDown(e, 'rotate')}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>{/* Right Panel */}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>{viewMode === 'edit' &amp;&amp; (</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="w-80 bg-white border-l overflow-y-auto"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div className="p-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;h2 className="text-lg font-semibold mb-4"&gt;Variants and layers&lt;/h2&gt;</p>
+<p class="p2"><span class="Apple-converted-space">              </span></p>
+<p class="p1"><span class="Apple-converted-space">              </span>{/* Colors */}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div className="mb-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;h3 className="text-sm font-medium mb-2"&gt;Colors&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className="flex gap-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>onClick={() =&gt; setTshirtColor('#ffffff')}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>className={`w-10 h-10 rounded-full border-2 ${tshirtColor === '#ffffff' ? 'border-blue-500' : 'border-gray-300'}`}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>style={{ backgroundColor: '#ffffff' }}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>onClick={() =&gt; setTshirtColor('#000000')}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>className={`w-10 h-10 rounded-full border-2 ${tshirtColor === '#000000' ? 'border-blue-500' : 'border-gray-300'}`}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>style={{ backgroundColor: '#000000' }}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>onClick={() =&gt; setTshirtColor('#3b82f6')}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>className={`w-10 h-10 rounded-full border-2 ${tshirtColor === '#3b82f6' ? 'border-blue-500' : 'border-gray-300'}`}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>style={{ backgroundColor: '#3b82f6' }}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>onClick={() =&gt; setTshirtColor('#ef4444')}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>className={`w-10 h-10 rounded-full border-2 ${tshirtColor === '#ef4444' ? 'border-blue-500' : 'border-gray-300'}`}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>style={{ backgroundColor: '#ef4444' }}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">              </span>{/* Layers */}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div className="mb-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;h3 className="text-sm font-medium mb-2"&gt;Layers&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>{uploadedImage ? (</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;div className="bg-gray-50 p-3 rounded flex items-center justify-between"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div className="flex items-center gap-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>&lt;img src={uploadedImage.src} alt="Layer" className="w-10 h-10 object-cover rounded" /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;p className="text-sm font-medium"&gt;{uploadedImage.name}&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;p className="text-xs text-gray-500"&gt;Medium resolution ({calculateDPI()})&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                      </span>onClick={() =&gt; setUploadedImage(null)}</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>className="text-red-500 hover:text-red-700"</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>&lt;Trash2 size={18} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>) : (</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;p className="text-sm text-gray-500"&gt;No layers yet&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">              </span>{/* Pattern Toggle */}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div className="mb-6 flex items-center justify-between"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;span className="text-sm font-medium"&gt;Create pattern&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;button</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>onClick={() =&gt; setCreatePattern(!createPattern)}</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>className={`relative w-12 h-6 rounded-full transition ${createPattern ? 'bg-blue-600' : 'bg-gray-300'}`}</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition transform ${createPattern ? 'translate-x-6' : ''}`} /&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">              </span>{/* Dimensions */}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;div className="space-y-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div className="grid grid-cols-2 gap-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;label className="text-xs text-gray-600 mb-1 block"&gt;Width (in)&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;input<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                      </span>type="number"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                      </span>value={printArea.width}</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>onChange={(e) =&gt; setPrintArea(prev =&gt; ({ ...prev, width: parseFloat(e.target.value) || 0 }))}</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>className="w-full px-2 py-1 border rounded text-sm"</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;label className="text-xs text-gray-600 mb-1 block"&gt;Height (in)&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;input<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                      </span>type="number"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                      </span>value={printArea.height}</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>onChange={(e) =&gt; setPrintArea(prev =&gt; ({ ...prev, height: parseFloat(e.target.value) || 0 }))}</p>
+<p class="p1"><span class="Apple-converted-space">                      </span>className="w-full px-2 py-1 border rounded text-sm"</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;label className="text-xs text-gray-600 mb-1 block"&gt;Rotate (deg)&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;input<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>type="number"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>value={Math.round(printArea.rotation)}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>onChange={(e) =&gt; setPrintArea(prev =&gt; ({ ...prev, rotation: parseFloat(e.target.value) || 0 }))}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>className="w-full px-2 py-1 border rounded text-sm"</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;label className="text-xs text-gray-600 mb-1 block"&gt;Scale (%)&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;input<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>type="range"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>min="50"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>max="400"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>value={printArea.scale}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>onChange={(e) =&gt; setPrintArea(prev =&gt; ({ ...prev, scale: parseFloat(e.target.value) }))}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>className="w-full"</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;span className="text-xs text-gray-500"&gt;{printArea.scale}%&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;label className="text-xs text-gray-600 mb-1 block"&gt;Position left (%)&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;input<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>type="number"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>value={Math.round(printArea.positionLeft)}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>onChange={(e) =&gt; setPrintArea(prev =&gt; ({ ...prev, positionLeft: parseFloat(e.target.value) || 0 }))}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>className="w-full px-2 py-1 border rounded text-sm"</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;label className="text-xs text-gray-600 mb-1 block"&gt;Position top (%)&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>&lt;input<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>type="number"<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>value={Math.round(printArea.positionTop)}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>onChange={(e) =&gt; setPrintArea(prev =&gt; ({ ...prev, positionTop: parseFloat(e.target.value) || 0 }))}</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>className="w-full px-2 py-1 border rounded text-sm"</p>
+<p class="p1"><span class="Apple-converted-space">                  </span>/&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>)}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">      </span>{/* Bottom Bar */}</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;div className="bg-white border-t px-4 py-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div className="flex items-center justify-between max-w-7xl mx-auto"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;div className="flex gap-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">              </span>onClick={() =&gt; setActiveSide('front')}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>className={`px-4 py-2 text-sm rounded ${activeSide === 'front' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'}`}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>Front side</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">              </span>onClick={() =&gt; setActiveSide('back')}</p>
+<p class="p1"><span class="Apple-converted-space">              </span>className={`px-4 py-2 text-sm rounded ${activeSide === 'back' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'}`}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">              </span>Back side</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;button<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>onClick={handleSaveProduct}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium"</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>Save product</p>
+<p class="p1"><span class="Apple-converted-space">          </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">      </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">  </span>);</p>
+<p class="p1">}</p>
+</body>
+</html>
